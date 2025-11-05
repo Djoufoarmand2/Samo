@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Casino Personnel (Local)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            padding: 40px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+        }
+        h1 {
+            color: #ffd700;
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+        .game-list {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .game-card {
+            width: 350px;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            border-color: #38a169;
+        }
+        .game-card a {
+            text-decoration: none;
+            color: #58a6ff;
+            font-weight: bold;
+            font-size: 1.2em;
+            display: block;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎰 Bienvenue dans votre Casino HTML5 🎲</h1>
+        <p>Sélectionnez un jeu ci-dessous pour commencer à jouer. Tous les jeux fonctionnent localement.</p>
+        
+        <div class="game-list">
+            
+            <div class="game-card">
+                <h2>Machine à Sous (Slots)</h2>
+                <p>Alignez 3 symboles identiques pour gagner !</p>
+                <a href="slot.html">JOUER</a>
+            </div>
+
+            <div class="game-card">
+                <h2>Pile ou Face (Coin Flip)</h2>
+                <p>Le jeu le plus simple. 50/50. Double ou rien.</p>
+                <a href="coinflip.html">JOUER</a>
+            </div>
+
+            <div class="game-card">
+                <h2>Roulette Simplifiée</h2>
+                <p>Misez sur le rouge, le noir, le pair ou l'impair.</p>
+                <a href="roulette.html">JOUER</a>
+            </div>
+
+            <div class="game-card">
+                <h2>Blackjack Simplifié</h2>
+                <p>Approchez-vous le plus possible de 21 sans le dépasser.</p>
+                <a href="blackjack.html">JOUER</a>
+            </div>
+            
+        </div>
+    </div>
+
+</body>
+</html>

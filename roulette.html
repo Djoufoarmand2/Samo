@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roulette Simplifiée</title>
+    <style>
+        /* Styles de base */
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #0c4d29; /* Tapis de Roulette Vert foncé */
+            color: white;
+            padding-top: 30px;
+        }
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background-color: #1e6d42;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
+        }
+        h1 {
+            color: #f7b243;
+            margin-bottom: 20px;
+        }
+        
+        /* Affichage du Numéro Gagnant */
+        #winning-number {
+            font-size: 3em;
+            width: 100px;
+            height: 100px;
+            line-height: 100px;
+            margin: 20px auto;
+            border-radius: 50%;
+            border: 5px solid white;
+            font-weight: bold;
+            transition: all 0.5s ease;
+        }
+        .red { background-color: #dc3545; }
+        .black { background-color: #212529; }
+        .green { background-color: #28a745; }
+
+        /* Contrôles et paris */
+        .controls {
+            margin: 20px 0;
+        }
+        .betting-area {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .betting-area button {
+            padding: 10px 15px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        .betting-area button:hover:not(:disabled) {
+            opacity: 0.8;
+        }
+        .bet-red { background-color: #dc3545; }
+        .bet-black { background-color: #212529; }
+        .bet-green { background-color: #28a745; }
+        .bet-generic { background-color: #007bff; }
+        .bet-spin { 
+            background-color: #f7b243; 
+            color: black;
+            font-weight: bold;
+            padding: 15px 40px;
+            font-size: 1.3em;
+        }
+
+        /* Solde et Messages */
+        #balance-info {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+        }
+        #message {
+            font-size: 1.4em;
+            font-weight: bold;
+            min-height: 30px;
+            margin-top: 10px;
+        }
+        .back-link {
+            display: block;
+            margin-top: 30px;
+            color: #adb5bd;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Roulette Simplifiée 🟢</h1>
+        
+        <div id="balance-info">
+            Solde : <span id="balance">500</span> | Mise standard : <span id="bet-amount">10</span>
+        </div>
+
+        <div id="winning-number" class="green">?</div>
+        
+        <div id="message">Faites vos jeux ! (Misez 10 par clic)</div>
+
+        <div class="betting-area" id="betting-controls">
+            <button class="bet-red" data-type="color" data-value="red">Miser Rouge</button>
+            <button class="bet-black" data-type="color" data-value="black">Miser Noir</button>
+            <button class="bet-generic" data-type="parity" data-value="pair">Miser Pair</button>
+            <button class="bet-generic" data-type="parity" data-value="impair">Miser Impair</button>
+            <button class="bet-generic" data-type="range" data-value="low">Miser 1-18</button>
+            <button class="bet-generic" data-type="range" data-value="high">Miser 19-36</button>
+        </div>
+        
+        <p>Mises actuelles : <span id="current-bets">Aucune</span></p>
+
+        <div class="controls">
+            <button class="bet-spin" id="spin-btn">LANCER LA ROULETTE</button>
+            <button class="bet-generic" id="clear-bets-btn">Effacer les Mises</button>
+        </div>
+    </div>
+
+    <a href="index2.html" class="back-link">Retour au menu principal</a>
+
+    <script>
+        // --- Configuration du jeu ---
+        const numbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36];
+        const colors = {
+            0: 'green', 1: 'red', 2: 'black', 3: 'red', 4: 'black', 5: 'red', 6: 'black', 7: 'red', 8: 'black', 9: 'red', 10: 'black',
+            11: 'black', 12: 'red', 13: 'black', 14: 'red', 15: 'black', 16: 'red', 17: 'black', 18: 'red', 19: 'red', 20: 'black',
+            21: 'red', 22: 'black', 23: 'red', 24: 'black', 25: 'red', 26: 'black', 27: 'red', 28: 'black', 29: 'black', 30: 'red',
+            31: 'black', 32: 'red', 33: 'black', 34: 'red', 35: 'black', 36: 'red'
+        };
+        const betAmount = 10;
+        
+        let balance = 500;
+        let currentBets = {}; // Format: { 'color-red': 10, 'parity-pair': 20 }
+        let spinning = false;
+
+        // --- Éléments DOM ---
+        const balanceDisplay = document.getElementById('balance');
+        const winningNumberEl = document.getElementById('winning-number');
+        const messageDisplay = document.getElementById('message');
+        const bettingControls = document.getElementById('betting-controls');
+        const currentBetsDisplay = document.getElementById('current-bets');
+        const spinBtn = document.getElementById('spin-btn');
+        const clearBetsBtn = document.getElementById('clear-bets-btn');
+
+
+        // --- Fonctions de Logique du Jeu ---
+
+        function updateDisplay() {
+            balanceDisplay.textContent = balance;
+            
+            let betText = Object.entries(currentBets)
+                .map(([key, amount]) => {
+                    // key ex: color-red, parity-pair
+                    const [type, value] = key.split('-');
+                    return `${value.toUpperCase()} (${amount})`;
+                })
+                .join(', ');
+            
+            currentBetsDisplay.textContent = betText || 'Aucune';
+        }
+
+        function handleBet(betType, betValue) {
+            const betKey = `${betType}-${betValue}`;
+
+            if (balance < betAmount) {
+                messageDisplay.textContent = "Solde insuffisant pour miser !";
+                return;
+            }
+
+            // Déduire la mise du solde
+            balance -= betAmount;
+
+            // Ajouter la mise au pari
+            currentBets[betKey] = (currentBets[betKey] || 0) + betAmount;
+
+            messageDisplay.textContent = `Misé ${betAmount} sur ${betValue}.`;
+            updateDisplay();
+        }
+
+        function clearBets() {
+            // Rembourser les mises au solde
+            let totalRefund = 0;
+            Object.values(currentBets).forEach(amount => totalRefund += amount);
+            balance += totalRefund;
+
+            currentBets = {};
+            messageDisplay.textContent = "Mises effacées et remboursées.";
+            updateDisplay();
+        }
+
+        function checkWinnings(winningNumber) {
+            let totalWinnings = 0;
+            const winningColor = colors[winningNumber];
+            const isPair = winningNumber !== 0 && winningNumber % 2 === 0;
+            const isLow = winningNumber >= 1 && winningNumber <= 18;
+
+            for (const [key, amount] of Object.entries(currentBets)) {
+                const [type, value] = key.split('-');
+                let win = false;
+                
+                // Vérification des paris
+                if (type === 'color' && value === winningColor) {
+                    win = true; // Gain 1:1 (x2)
+                } else if (type === 'parity') {
+                    if (winningNumber !== 0) {
+                        if (value === 'pair' && isPair) win = true;
+                        if (value === 'impair' && !isPair) win = true;
+                    }
+                } else if (type === 'range') {
+                    if (winningNumber !== 0) {
+                        if (value === 'low' && isLow) win = true;
+                        if (value === 'high' && !isLow) win = true;
+                    }
+                }
+
+                if (win) {
+                    const payout = amount * 2; // Récupère la mise + 1x la mise
+                    totalWinnings += payout;
+                }
+            }
+
+            // Rembourser le solde gagné
+            balance += totalWinnings;
+
+            if (totalWinnings > 0) {
+                messageDisplay.textContent = `💰 GAGNÉ ! ${totalWinnings} crédits remportés !`;
+                messageDisplay.style.color = '#76ff03'; // Vert clair
+            } else {
+                messageDisplay.textContent = "Désolé, rien ne va cette fois.";
+                messageDisplay.style.color = 'white';
+            }
+        }
+
+        // --- Fonction Principale du Tour ---
+
+        function spinRoulette() {
+            if (spinning || Object.keys(currentBets).length === 0) {
+                if (Object.keys(currentBets).length === 0) {
+                    messageDisplay.textContent = "Veuillez placer au moins une mise avant de lancer !";
+                }
+                return;
+            }
+            
+            spinning = true;
+            spinBtn.disabled = true;
+            bettingControls.querySelectorAll('button').forEach(btn => btn.disabled = true);
+            clearBetsBtn.disabled = true;
+
+            messageDisplay.textContent = "La roue tourne...";
+            messageDisplay.style.color = 'white';
+
+            // 1. Tirage du numéro gagnant
+            const winningNumber = numbers[Math.floor(Math.random() * numbers.length)];
+            const winningColor = colors[winningNumber];
+
+            // 2. Animation (changement de couleur rapide pour simuler la rotation)
+            let spinCount = 0;
+            const spinInterval = setInterval(() => {
+                const tempNum = numbers[Math.floor(Math.random() * numbers.length)];
+                winningNumberEl.textContent = tempNum;
+                winningNumberEl.className = colors[tempNum];
+                spinCount++;
+                
+                if (spinCount > 40) { // Arrêter l'animation après 40 changements
+                    clearInterval(spinInterval);
+
+                    // 3. Affichage du résultat final
+                    winningNumberEl.textContent = winningNumber;
+                    winningNumberEl.className = winningColor;
+
+                    // 4. Calcul et affichage des gains
+                    checkWinnings(winningNumber);
+                    
+                    // 5. Réinitialisation
+                    currentBets = {};
+                    spinning = false;
+                    spinBtn.disabled = false;
+                    bettingControls.querySelectorAll('button').forEach(btn => btn.disabled = false);
+                    clearBetsBtn.disabled = false;
+                    updateDisplay();
+                }
+            }, 50);
+        }
+
+        // --- Écouteurs d'Événements ---
+
+        // Événement sur les boutons de pari
+        bettingControls.addEventListener('click', (e) => {
+            const target = e.target;
+            if (target.tagName === 'BUTTON' && target.dataset.type) {
+                handleBet(target.dataset.type, target.dataset.value);
+            }
+        });
+
+        spinBtn.addEventListener('click', spinRoulette);
+        clearBetsBtn.addEventListener('click', clearBets);
+
+        // Mise à jour de l'affichage initial
+        updateDisplay();
+    </script>
+
+</body>
+</html>

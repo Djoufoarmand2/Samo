@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pile ou Face</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #1c2a33;
+            color: white;
+            padding-top: 50px;
+        }
+        .game-area {
+            max-width: 500px;
+            margin: 20px auto;
+            background-color: #2c3e50;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+        .result {
+            font-size: 2em;
+            margin: 20px 0;
+            min-height: 50px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        #bet-heads, #bet-tails {
+            background-color: #f39c12; /* Jaune/Orange */
+        }
+        #bet-heads:hover, #bet-tails:hover {
+            background-color: #e67e22;
+        }
+        .back-link {
+            display: block;
+            margin-top: 30px;
+            color: #3498db;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-area">
+        <h1>🪙 Pile ou Face 🪙</h1>
+        <p>Cliquez sur votre choix pour lancer la pièce. Votre solde est fictif pour l'exemple.</p>
+        
+        <p>Solde fictif : <span id="balance">100</span></p>
+
+        <div class="result" id="game-result">Choisissez Pile ou Face...</div>
+
+        <button id="bet-heads" data-choice="Pile">Miser sur Pile (10)</button>
+        <button id="bet-tails" data-choice="Face">Miser sur Face (10)</button>
+
+        <p id="message" style="color: #2ecc71; font-weight: bold;"></p>
+    </div>
+    
+    <a href="index2.html" class="back-link">Retour au menu principal</a>
+
+    <script>
+        const balanceDisplay = document.getElementById('balance');
+        const resultDisplay = document.getElementById('game-result');
+        const messageDisplay = document.getElementById('message');
+        const betHeadsButton = document.getElementById('bet-heads');
+        const betTailsButton = document.getElementById('bet-tails');
+        const betAmount = 10;
+        let balance = 100;
+
+        // Fonction principale de jeu
+        function flipCoin(userChoice) {
+            if (balance < betAmount) {
+                messageDisplay.textContent = "Solde insuffisant pour miser 10 !";
+                return;
+            }
+
+            // 1. Déduire la mise
+            balance -= betAmount;
+            balanceDisplay.textContent = balance;
+            messageDisplay.textContent = "";
+            
+            // 2. Lancer la pièce (0 = Pile, 1 = Face)
+            const flipResult = Math.random() < 0.5 ? 'Pile' : 'Face';
+
+            // 3. Afficher le résultat
+            resultDisplay.textContent = `La pièce tombe sur : ${flipResult} !`;
+
+            // 4. Vérifier si le joueur gagne
+            if (flipResult === userChoice) {
+                const winAmount = betAmount * 2; // Le joueur récupère sa mise + un gain égal
+                balance += winAmount;
+                balanceDisplay.textContent = balance;
+                messageDisplay.textContent = `🥳 BRAVO ! Vous gagnez ${winAmount} !`;
+                resultDisplay.style.color = '#2ecc71'; // Vert
+            } else {
+                messageDisplay.textContent = "😔 DOMMAGE. Vous perdez la mise.";
+                resultDisplay.style.color = '#e74c3c'; // Rouge
+            }
+        }
+
+        // Écouteurs d'événements
+        betHeadsButton.addEventListener('click', () => flipCoin('Pile'));
+        betTailsButton.addEventListener('click', () => flipCoin('Face'));
+
+    </script>
+
+</body>
+</html>

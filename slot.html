@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine à Sous</title>
+    <style>
+        /* Styles de base */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background-color: #212529;
+            color: #f8f9fa;
+            padding-top: 50px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background-color: #343a40;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            color: #ffc107;
+            margin-bottom: 20px;
+        }
+        
+        /* Affichage des Rouleaux */
+        #reels {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        .reel {
+            font-size: 3em; /* Grande taille pour les emojis */
+            width: 80px;
+            height: 80px;
+            line-height: 80px;
+            background-color: #17a2b8;
+            color: black;
+            border: 3px solid #ffc107;
+            margin: 0 5px;
+            border-radius: 5px;
+            overflow: hidden; /* Important pour l'animation */
+        }
+        
+        /* Boutons et Contrôles */
+        button {
+            padding: 10px 30px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            margin-top: 20px;
+            background-color: #28a745; /* Vert pour le bouton Spin */
+            color: white;
+            transition: background-color 0.2s;
+        }
+        button:hover:not(:disabled) {
+            background-color: #218838;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        /* Messages et Solde */
+        #message {
+            font-size: 1.3em;
+            margin: 15px 0;
+            min-height: 30px;
+        }
+        .balance-info {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            color: #adb5bd;
+        }
+        .back-link {
+            display: block;
+            margin-top: 30px;
+            color: #007bff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🍒 Machine à Sous 777 🍋</h1>
+        
+        <div class="balance-info">
+            Solde : <span id="balance">100</span> | Mise par tour : <span id="bet">10</span>
+        </div>
+
+        <div id="reels">
+            <div class="reel" id="reel1">?</div>
+            <div class="reel" id="reel2">?</div>
+            <div class="reel" id="reel3">?</div>
+        </div>
+
+        <div id="message">Cliquez sur SPIN pour tenter votre chance !</div>
+
+        <button id="spin-button">SPIN</button>
+    </div>
+
+    <a href="index2.html" class="back-link">Retour au menu principal</a>
+
+    <script>
+        const symbols = ['🍒', '🍋', '🍇', '🔔', '💎']; // Symboles disponibles
+        const winPayout = 50; // Gain pour trois symboles identiques
+        const betAmount = 10;
+        let balance = 100;
+        let spinning = false;
+
+        const balanceDisplay = document.getElementById('balance');
+        const messageDisplay = document.getElementById('message');
+        const spinButton = document.getElementById('spin-button');
+        const reels = [
+            document.getElementById('reel1'),
+            document.getElementById('reel2'),
+            document.getElementById('reel3')
+        ];
+
+        // --- Fonctions de Logique du Jeu ---
+
+        // Fonction pour tirer un symbole aléatoire
+        function getRandomSymbol() {
+            const index = Math.floor(Math.random() * symbols.length);
+            return symbols[index];
+        }
+
+        // Fonction pour vérifier le résultat
+        function checkWin(results) {
+            // Gagne si les 3 symboles sont identiques
+            if (results[0] === results[1] && results[1] === results[2]) {
+                return true;
+            }
+            return false;
+        }
+
+        // Fonction pour mettre à jour l'affichage
+        function updateBalance(amount) {
+            balance += amount;
+            balanceDisplay.textContent = balance;
+        }
+
+        // --- Fonctions d'Animation (Simplifiées) ---
+        
+        // Simule la rotation des rouleaux
+        function spinReels() {
+            return new Promise(resolve => {
+                const finalResults = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+                let currentSymbols = finalResults.slice(); // Copie
+
+                // La fonction qui change les symboles à l'écran
+                function animateReels(reelIndex, spinCount) {
+                    if (spinCount < 20 + (reelIndex * 5)) { // 20 changements + délai par rouleau
+                        // Changer le symbole
+                        reels[reelIndex].textContent = getRandomSymbol();
+                        
+                        setTimeout(() => animateReels(reelIndex, spinCount + 1), 50);
+                    } else {
+                        // Arrêter le rouleau sur le symbole final
+                        reels[reelIndex].textContent = finalResults[reelIndex];
+                        resolve(reelIndex); // Le rouleau est terminé
+                    }
+                }
+
+                // Démarrer l'animation pour chaque rouleau avec un léger décalage
+                animateReels(0, 0); 
+                setTimeout(() => animateReels(1, 0), 200);
+                setTimeout(() => animateReels(2, 0), 400);
+
+                // On résout après le dernier rouleau
+                setTimeout(() => resolve(finalResults), 2000); // Temps total de l'animation
+            });
+        }
+        
+        // --- Fonction Principale du Tour ---
+
+        async function handleSpin() {
+            if (spinning || balance < betAmount) {
+                if (balance < betAmount) {
+                     messageDisplay.textContent = "Solde insuffisant ! Recommencez avec 100 en rafraichissant.";
+                }
+                return;
+            }
+
+            spinning = true;
+            spinButton.disabled = true;
+            messageDisplay.textContent = "Roulement en cours...";
+            
+            // 1. Déduire la mise
+            updateBalance(-betAmount);
+
+            // 2. Animer et obtenir le résultat final
+            const results = await spinReels();
+
+            // 3. Vérifier le gain
+            const hasWon = checkWin(results);
+
+            if (hasWon) {
+                updateBalance(winPayout);
+                messageDisplay.textContent = `🎉 JACKPOT ! Vous gagnez ${winPayout} ! 🎉`;
+                messageDisplay.style.color = '#ffc107'; // Jaune or
+            } else {
+                messageDisplay.textContent = `❌ Perdu. Tentez encore !`;
+                messageDisplay.style.color = '#dc3545'; // Rouge
+            }
+
+            // 4. Réinitialiser
+            spinning = false;
+            spinButton.disabled = false;
+        }
+
+        // Écouteur d'événement
+        spinButton.addEventListener('click', handleSpin);
+
+    </script>
+
+</body>
+</html>

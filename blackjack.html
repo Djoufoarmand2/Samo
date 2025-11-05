@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackjack Simplifié</title>
+    <style>
+        /* Styles de base */
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #0b3d1f; /* Vert tapis de jeu */
+            color: white;
+            padding-top: 30px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background-color: #1c5b36;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
+        }
+        h1 {
+            color: #f7b243;
+            margin-bottom: 30px;
+        }
+        
+        /* Affichage des Cartes */
+        .hand {
+            margin-bottom: 25px;
+            padding: 10px;
+            border: 2px solid #5a8a6f;
+            border-radius: 8px;
+            min-height: 120px;
+        }
+        .cards {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .card {
+            background-color: white;
+            color: black;
+            width: 70px;
+            height: 100px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+        }
+        .hidden-card {
+            background-color: #495057; /* Couleur grise pour la carte cachée */
+            color: white;
+            font-size: 1.2em;
+        }
+
+        /* Contrôles et Messages */
+        .controls button {
+            padding: 12px 25px;
+            margin: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+        #hit-btn {
+            background-color: #007bff; /* Bleu pour Tirer */
+            color: white;
+        }
+        #stand-btn {
+            background-color: #dc3545; /* Rouge pour Rester */
+            color: white;
+        }
+        #new-game-btn {
+            background-color: #28a745; /* Vert pour Nouvelle Partie */
+            color: white;
+        }
+        .controls button:hover:not(:disabled) {
+            opacity: 0.8;
+        }
+        .controls button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        #result-message {
+            font-size: 1.8em;
+            margin: 20px 0;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        .back-link {
+            display: block;
+            margin-top: 30px;
+            color: #adb5bd;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>♠️ Blackjack (21) ♦️</h1>
+
+        <div class="hand">
+            <h2>Croupier (Score: <span id="dealer-score">?</span>)</h2>
+            <div class="cards" id="dealer-cards">
+                </div>
+        </div>
+
+        <div class="hand">
+            <h2>Joueur (Score: <span id="player-score">0</span>)</h2>
+            <div class="cards" id="player-cards">
+                </div>
+        </div>
+
+        <div id="result-message">Cliquez sur "Nouvelle Partie" pour commencer.</div>
+
+        <div class="controls">
+            <button id="hit-btn" disabled>Tirer (Hit)</button>
+            <button id="stand-btn" disabled>Rester (Stand)</button>
+            <button id="new-game-btn">Nouvelle Partie</button>
+        </div>
+    </div>
+
+    <a href="index2.html" class="back-link">Retour au menu principal</a>
+
+    <script>
+        // --- Variables Globales et Jeu de Cartes ---
+
+        const suits = ['♠️', '♣️', '♥️', '♦️'];
+        // Valeur des cartes : A=11/1, K/Q/J=10
+        const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        
+        let deck = [];
+        let playerCards = [];
+        let dealerCards = [];
+        let gameActive = false;
+
+        // Éléments DOM
+        const dealerCardsEl = document.getElementById('dealer-cards');
+        const playerCardsEl = document.getElementById('player-cards');
+        const dealerScoreEl = document.getElementById('dealer-score');
+        const playerScoreEl = document.getElementById('player-score');
+        const resultMessageEl = document.getElementById('result-message');
+        const hitBtn = document.getElementById('hit-btn');
+        const standBtn = document.getElementById('stand-btn');
+        const newGameBtn = document.getElementById('new-game-btn');
+
+
+        // --- Fonctions de Logique du Jeu ---
+
+        function createDeck() {
+            deck = [];
+            for (let suit of suits) {
+                for (let value of values) {
+                    deck.push({ value, suit });
+                }
+            }
+            // Mélanger le paquet (algorithme Fisher-Yates simplifié)
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+        }
+
+        function dealCard(hand) {
+            if (deck.length > 0) {
+                hand.push(deck.pop());
+            }
+        }
+
+        function getCardValue(card) {
+            if (['K', 'Q', 'J'].includes(card.value)) return 10;
+            if (card.value === 'A') return 11; // Géré par calculateScore
+            return parseInt(card.value);
+        }
+
+        function calculateScore(hand) {
+            let score = 0;
+            let numAces = 0;
+
+            for (let card of hand) {
+                if (card.value === 'A') {
+                    numAces++;
+                    score += 11;
+                } else {
+                    score += getCardValue(card);
+                }
+            }
+
+            // Gérer les As : si le score dépasse 21, on transforme les 11 en 1
+            while (score > 21 && numAces > 0) {
+                score -= 10;
+                numAces--;
+            }
+            return score;
+        }
+        
+        // Affiche la main sur l'écran
+        function renderHands(hideDealerFirstCard = false) {
+            // Affichage du Joueur
+            playerCardsEl.innerHTML = playerCards.map(card => `<div class="card">${card.value}${card.suit}</div>`).join('');
+            playerScoreEl.textContent = calculateScore(playerCards);
+            
+            // Affichage du Croupier
+            dealerCardsEl.innerHTML = '';
+            dealerCards.forEach((card, index) => {
+                if (hideDealerFirstCard && index === 0) {
+                    // Carte cachée
+                    dealerCardsEl.innerHTML += `<div class="card hidden-card">?</div>`;
+                } else {
+                    // Cartes visibles
+                    dealerCardsEl.innerHTML += `<div class="card">${card.value}${card.suit}</div>`;
+                }
+            });
+            // Le score du croupier est un mystère jusqu'à la fin
+            dealerScoreEl.textContent = hideDealerFirstCard ? '?' : calculateScore(dealerCards);
+        }
+
+        function checkInitialBlackjack() {
+            const playerScore = calculateScore(playerCards);
+            const dealerScore = calculateScore(dealerCards);
+
+            if (playerScore === 21 && dealerScore === 21) {
+                endGame('Égalité ! Croupier et Joueur ont Blackjack.', 'orange');
+            } else if (playerScore === 21) {
+                endGame('BLACKJACK ! Le Joueur Gagne !', 'green');
+            } else if (dealerScore === 21) {
+                endGame('Blackjack du Croupier. Le Joueur Perd.', 'red');
+            } else {
+                gameActive = true;
+                hitBtn.disabled = false;
+                standBtn.disabled = false;
+                resultMessageEl.textContent = 'Tirez une carte ou Restez.';
+                resultMessageEl.style.color = 'white';
+            }
+        }
+
+        // --- Logique du Croupier ---
+
+        function dealerPlay() {
+            renderHands(false); // Révèle la première carte du croupier
+            let dealerScore = calculateScore(dealerCards);
+            
+            // Le croupier doit tirer jusqu'à 17
+            while (dealerScore < 17) {
+                dealCard(dealerCards);
+                dealerScore = calculateScore(dealerCards);
+                renderHands(false);
+            }
+            
+            // Vérification finale
+            determineWinner();
+        }
+
+        function determineWinner() {
+            const playerScore = calculateScore(playerCards);
+            const dealerScore = calculateScore(dealerCards);
+
+            if (playerScore > 21) {
+                endGame('Bust ! Le Joueur Dépasse 21. Le Croupier Gagne.', 'red');
+            } else if (dealerScore > 21) {
+                endGame('Le Croupier Dépasse 21 (Bust). Le Joueur Gagne !', 'green');
+            } else if (playerScore > dealerScore) {
+                endGame('Le Joueur Gagne !', 'green');
+            } else if (dealerScore > playerScore) {
+                endGame('Le Croupier Gagne.', 'red');
+            } else {
+                endGame('Égalité (Push).', 'orange');
+            }
+        }
+
+        function endGame(message, color) {
+            gameActive = false;
+            hitBtn.disabled = true;
+            standBtn.disabled = true;
+            resultMessageEl.textContent = message;
+            resultMessageEl.style.color = color;
+            renderHands(false); // Assurez-vous que les cartes sont toutes visibles
+        }
+
+        // --- Gestion des Événements ---
+
+        function startNewGame() {
+            createDeck();
+            playerCards = [];
+            dealerCards = [];
+            resultMessageEl.textContent = 'Distribution des cartes...';
+            
+            // Distribution initiale (Joueur, Croupier, Joueur, Croupier)
+            dealCard(playerCards);
+            dealCard(dealerCards);
+            dealCard(playerCards);
+            dealCard(dealerCards);
+            
+            renderHands(true); // Cacher la première carte du croupier
+            checkInitialBlackjack();
+        }
+
+        hitBtn.addEventListener('click', () => {
+            if (!gameActive) return;
+            dealCard(playerCards);
+            renderHands(true);
+            if (calculateScore(playerCards) > 21) {
+                endGame('Bust ! Le Joueur Dépasse 21. Le Croupier Gagne.', 'red');
+            }
+        });
+
+        standBtn.addEventListener('click', () => {
+            if (!gameActive) return;
+            gameActive = false;
+            hitBtn.disabled = true;
+            standBtn.disabled = true;
+            resultMessageEl.textContent = 'Le joueur reste. Au tour du Croupier...';
+            dealerPlay();
+        });
+
+        newGameBtn.addEventListener('click', startNewGame);
+
+        // Lancement initial au chargement
+        resultMessageEl.textContent = 'Cliquez sur "Nouvelle Partie" pour commencer.';
+    </script>
+
+</body>
+</html>
